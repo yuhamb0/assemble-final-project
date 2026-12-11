@@ -117,6 +117,10 @@ STATE_PLAY          equ 2
 STATE_UPGRADE       equ 3
 STATE_GAMEOVER      equ 4
 STATE_PAUSED        equ 5
+STATE_VICTORY       equ 6
+
+MODE_EXPEDITION     equ 0
+MODE_ADVENTURE      equ 1
 
 CLASS_WARRIOR       equ 0
 CLASS_MAGE          equ 1
@@ -154,10 +158,12 @@ CLASS_ROGUE         equ 2
 
     szMenuTitle             db "方塊地牢", 0
     szBtnStart              db "開始地牢遠征  [ENTER]", 0
+    szBtnAdventure          db "冒險模式 (5層 BOSS) [M]", 0
     szBtnQuit               db "離開遊戲      [ESC]", 0
 
     szClsHeader             db "選擇你的英雄職業", 0
-    szClsSub                db "每位英雄皆擁有專屬主動絕技 [E]、動作格擋 [F] 與專屬強化遺物", 0
+    szClsSubExp             db "【遠征模式】無盡攀升挑戰，每位英雄擁有專屬絕技 [E] 與彈反 [F]", 0
+    szClsSubAdv             db "【冒險模式】第 5 層迎戰大 Boss：深淵主宰‧瑪爾戈斯！", 0
     szCls1Tag               db "先鋒戰士", 0
     szCls1Name              db "狂戰士", 0
     szCls1Stat              db "生命: 120 | 攻擊: 12", 0
@@ -207,11 +213,16 @@ CLASS_ROGUE         equ 2
     szSkillCastBanner       db ">>> 英雄絕技發動！ <<<", 0
 
     szStageFmt              db "第 %d 層", 0
+    szAdvStageFmt           db "冒險 第 %d / 5 層", 0
     szEliteBadge            db "【菁英】", 0
+    szBossBadge             db "【最終 BOSS】", 0
     szEnemyNames            dd offset szEnemy1, offset szEnemy2, offset szEnemy3
     szEnemy1                db "劇毒史萊姆王", 0
     szEnemy2                db "骸骨恐懼騎士", 0
     szEnemy3                db "深淵毀滅魔王", 0
+    szBigBossName           db "深淵主宰‧瑪爾戈斯", 0
+    szBigBossAffix          db "深淵裂隙 ‧ 審判重壓 ‧ 狂暴降臨", 0
+    szBossRiftPopup         db "BOSS 深淵裂隙！", 0
 
     szEliteNames            dd offset szElite1, offset szElite2, offset szElite3
     szElite1                db "腐蝕酸液領主", 0
@@ -241,6 +252,10 @@ CLASS_ROGUE         equ 2
 
     szPausedTitle           db "遊戲已暫停", 0
     szPausedHint            db "[P] / [Enter] 繼續戰鬥    [ESC] 返回主菜單", 0
+
+    szVictoryTitle          db "冒險通關！深淵主宰已隕落", 0
+    szVictorySub            db "你成功征服了方塊地牢第 5 層的終極試煉！", 0
+    szVictoryHint           db "[R] 再次冒險    [ESC] 返回主菜單", 0
 
     szDmgPopupFmt           db "-%d", 0
     szParryPopup            db "完美彈反！", 0
@@ -435,6 +450,39 @@ CLASS_ROGUE         equ 2
 
     hero_sprites32          dd offset sprite_warrior32, offset sprite_mage32, offset sprite_rogue32
 
+    sprite_bigboss32        dd 00011000h, 00000000h, 00000000h, 00001100h
+                            dd 001EE100h, 00000000h, 00000000h, 001EE100h
+                            dd 001DD100h, 00001111h, 11110000h, 001DD100h
+                            dd 001CD100h, 001DDDDDh, 0DDDDD10h, 001DC100h
+                            dd 0001CD10h, 01DDDDDDh, 0DDDDDD1h, 001CD100h
+                            dd 0001CC11h, 0DDDDDDDh, 0DDDDDDDh, 011CC100h
+                            dd 00001CCDh, 0DDDDDDDh, 0DDDDDDDh, 0DCC1000h
+                            dd 0001BCCDh, 0DDDDDDDh, 0DDDDDDDh, 0DCCB100h
+                            dd 0001BCCDh, 0DD11111h, 111111DDh, 0DCCB100h
+                            dd 0001BCC1h, 11667711h, 11776611h, 01CCB100h
+                            dd 0001BCC1h, 66577111h, 11177566h, 01CCB100h
+                            dd 0001BCC1h, 66771111h, 11117766h, 01CCB100h
+                            dd 0001BCCDh, 0DDDDDDDh, 0DDDDDDDh, 0DCCB100h
+                            dd 0001BCCDh, 0DDDDDDDh, 0DDDDDDDh, 0DCCB100h
+                            dd 011BBCCDh, 11111111h, 11111111h, 0DCCBB11h
+                            dd 1BB1BBCDh, 15577777h, 77777551h, 0DCB1BB1h
+                            dd 1BCDB1BBh, 0CDD11155h, 55111DDCh, 0BB1BDCB1h
+                            dd 1BCDDB1Bh, 0BCCDDDDDh, 0DDDDDCCBh, 0B1BDDCB1h
+                            dd 1BCCDDB1h, 0BCCDDDDDh, 0DDDDDCCBh, 1BDDCCB1h
+                            dd 01BCCDD1Bh, 0CDDDDDDh, 0DDDDDDCh, 0B1DDCCB1h
+                            dd 0011BCCD1h, 0CD66666h, 666666DCh, 01DCCB11h
+                            dd 0001BBCC1h, 0CD6FFFFh, 0FFFF6DCh, 01CCBB10h
+                            dd 00001111h, 00CD6FFFh, 0FFFF6DCh, 00111110h
+                            dd 0000001Bh, 0BCC6666h, 66666CCBh, 000B1000h
+                            dd 000001BCh, 0BCCCCCCCh, 0CCCCCCCBh, 000CB100h
+                            dd 00001BCCh, 0BCCC1111h, 1111CCCBh, 0CCB10000h
+                            dd 0001BCCCh, 0BCC1000h, 00001CCCBh, 00CCCB10h
+                            dd 0001BBBBh, 00BC1000h, 000001CCBh, 0000BBB1h
+                            dd 0001BBBBh, 0000B100h, 0000001BBh, 0000BBB1h
+                            dd 0001BBB1h, 00000100h, 00000001h, 0001BBB1h
+                            dd 00001111h, 00000000h, 00000000h, 00111110h
+                            dd 00000000h, 00000000h, 00000000h, 00000000h
+
     sprite_slime            dd 00000000h, 00101010h, 00000000h
                             dd 00000000h, 001E1E10h, 00000000h
                             dd 00000000h, 001E7E10h, 00000000h
@@ -547,6 +595,7 @@ CLASS_ROGUE         equ 2
     vp_w                    dd ?
     vp_h                    dd ?
 
+    game_mode               dd ?
     game_state              dd ?
     hover_item              dd ?
     anim_tick               dd ?
@@ -567,6 +616,7 @@ CLASS_ROGUE         equ 2
 
     mon_type                dd ?
     is_elite                dd ?
+    is_big_boss             dd ?
     prev_was_elite          dd ?
     elite_affix             dd ?
     elite_action_cd         dd ?
@@ -987,6 +1037,7 @@ SkipDpiAware:
     mov vp_w, WIN_W
     mov vp_h, WIN_H
 
+    mov game_mode, MODE_EXPEDITION
     mov game_state, STATE_MENU
     mov hover_item, 0
     mov anim_tick, 0
@@ -1121,14 +1172,18 @@ HoverMenu:
     jl MouseMoveDone
     cmp ebx, 820
     jg MouseMoveDone
-    cmp eax, 450
+    cmp eax, 415
     jl MouseMoveDone
-    cmp eax, 550
+    cmp eax, 505
     jle SetHover1
-    cmp eax, 600
+    cmp eax, 525
     jl MouseMoveDone
-    cmp eax, 700
+    cmp eax, 615
     jle SetHover2
+    cmp eax, 635
+    jl MouseMoveDone
+    cmp eax, 725
+    jle SetHover3
     jmp MouseMoveDone
 
 HoverCards3:
@@ -1177,17 +1232,27 @@ OnKeyDown:
     je KeyUpgrade
     cmp game_state, STATE_GAMEOVER
     je KeyGameOver
+    cmp game_state, STATE_VICTORY
+    je KeyVictory
     jmp KeyRedraw
 
 KeyMenu:
     cmp eax, 0Dh
-    je GotoClassSelect
+    je GotoExpSelect
     cmp eax, 20h
-    je GotoClassSelect
+    je GotoExpSelect
+    cmp eax, 'M'
+    je GotoAdvSelect
     cmp eax, 1Bh
     je DoQuit
     jmp KeyRedraw
-GotoClassSelect:
+GotoExpSelect:
+    mov game_mode, MODE_EXPEDITION
+    mov hover_item, 0
+    mov game_state, STATE_CLASS_SELECT
+    jmp KeyRedraw
+GotoAdvSelect:
+    mov game_mode, MODE_ADVENTURE
     mov hover_item, 0
     mov game_state, STATE_CLASS_SELECT
     jmp KeyRedraw
@@ -1317,6 +1382,12 @@ KeyGameOver:
     cmp eax, 1Bh
     je BackToMenu
     jmp KeyRedraw
+KeyVictory:
+    cmp eax, 'R'
+    je DoRestart
+    cmp eax, 1Bh
+    je BackToMenu
+    jmp KeyRedraw
 DoRestart:
     call InitGame
     jmp KeyRedraw
@@ -1347,16 +1418,26 @@ ClickMenu:
     jl LBtnDone
     cmp ebx, 820
     jg LBtnDone
-    cmp eax, 450
+    cmp eax, 415
     jl LBtnDone
-    cmp eax, 550
-    jle DoMenuStart
-    cmp eax, 600
+    cmp eax, 505
+    jle DoMenuExpStart
+    cmp eax, 525
     jl LBtnDone
-    cmp eax, 700
+    cmp eax, 615
+    jle DoMenuAdvStart
+    cmp eax, 635
+    jl LBtnDone
+    cmp eax, 725
     jle DoMenuQuit
     jmp LBtnDone
-DoMenuStart:
+DoMenuExpStart:
+    mov game_mode, MODE_EXPEDITION
+    mov hover_item, 0
+    mov game_state, STATE_CLASS_SELECT
+    jmp ClickRedraw
+DoMenuAdvStart:
+    mov game_mode, MODE_ADVENTURE
     mov hover_item, 0
     mov game_state, STATE_CLASS_SELECT
     jmp ClickRedraw
@@ -1535,6 +1616,30 @@ DoneGarbage:
 PushGarbageRow ENDP
 
 ApplyEliteBoardEffect PROC USES ebx esi edi
+    cmp is_big_boss, 0
+    je CheckStandardElite
+
+    mov elite_vfx_timer, 24
+    call PushGarbageRow
+    call NextRand
+    xor edx, edx
+    mov ebx, 5
+    div ebx
+    add edx, 10
+    imul edx, 10
+    mov ecx, edx
+    call NextRand
+    xor edx, edx
+    mov ebx, 10
+    div ebx
+    add ecx, edx
+    mov board[ecx], 6
+    mov board_shake_x, 10
+    mov board_shake_y, 8
+    INVOKE SpawnFloatingText, 410, 350, 003535FFh, addr szBossRiftPopup
+    ret
+
+CheckStandardElite:
     cmp is_elite, 0
     je DoneEliteEffect
 
@@ -1609,6 +1714,16 @@ DoneEliteEffect:
 ApplyEliteBoardEffect ENDP
 
 SetupStageEnemy PROC USES ebx
+    mov is_big_boss, 0
+    mov is_elite, 0
+    mov elite_affix, 0
+
+    cmp game_mode, MODE_ADVENTURE
+    jne SetupExpeditionEnemy
+
+    cmp stage, 5
+    je SetupBigBossStage
+
     mov eax, stage
     dec eax
     xor edx, edx
@@ -1616,9 +1731,52 @@ SetupStageEnemy PROC USES ebx
     div ebx
     inc edx
     mov mon_type, edx
+    cmp stage, 3
+    jl SetAdvNormalStats
+    mov is_elite, 1
+    mov elite_affix, edx
+    mov elite_action_cd, 2
 
-    mov is_elite, 0
-    mov elite_affix, 0
+SetAdvNormalStats:
+    mov eax, stage
+    imul eax, 55
+    add eax, 45
+    cmp is_elite, 0
+    je StoreAdvHp
+    add eax, 80
+StoreAdvHp:
+    mov enemy_max_hp, eax
+    mov enemy_hp, eax
+
+    mov eax, stage
+    imul eax, 5
+    add eax, 5
+    cmp is_elite, 0
+    je StoreAdvAtk
+    add eax, 4
+StoreAdvAtk:
+    mov enemy_atk, eax
+    ret
+
+SetupBigBossStage:
+    mov mon_type, 3
+    mov is_big_boss, 1
+    mov is_elite, 1
+    mov elite_affix, 3
+    mov elite_action_cd, 2
+    mov enemy_max_hp, 520
+    mov enemy_hp, 520
+    mov enemy_atk, 22
+    ret
+
+SetupExpeditionEnemy:
+    mov eax, stage
+    dec eax
+    xor edx, edx
+    mov ebx, 3
+    div ebx
+    inc edx
+    mov mon_type, edx
 
     cmp stage, 3
     jl RollEliteDone
@@ -1672,6 +1830,7 @@ InitGame PROC USES ebx esi edi
     mov hover_item, 0
     mov stage, 1
     mov prev_was_elite, 0
+    mov is_big_boss, 0
     mov skill_energy, 40
     mov skill_gain_line, 25
     mov skill_bonus_val, 0
@@ -1773,6 +1932,28 @@ TriggerParry PROC USES ebx
 ParryNotReady:
     ret
 TriggerParry ENDP
+
+CheckEnemyDefeatedState PROC USES ebx
+    cmp enemy_hp, 0
+    jg EnemyStillAlive
+    mov enemy_hp, 0
+
+    cmp game_mode, MODE_ADVENTURE
+    jne GoUpgradeScreen
+    cmp is_big_boss, 0
+    je GoUpgradeScreen
+
+    mov game_state, STATE_VICTORY
+    ret
+
+GoUpgradeScreen:
+    call RollUpgradeCards
+    mov hover_item, 0
+    mov game_state, STATE_UPGRADE
+
+EnemyStillAlive:
+    ret
+CheckEnemyDefeatedState ENDP
 
 CastClassSkill PROC USES ebx esi edi
     mov eax, skill_energy
@@ -1900,12 +2081,7 @@ RogTopLoop:
     jmp RogTopLoop
 
 CastDone:
-    cmp enemy_hp, 0
-    jg SkillNotReady
-    mov enemy_hp, 0
-    call RollUpgradeCards
-    mov hover_item, 0
-    mov game_state, STATE_UPGRADE
+    call CheckEnemyDefeatedState
 
 SkillNotReady:
     ret
@@ -2162,6 +2338,14 @@ CheckEnemyTelegraph:
     jg DoNormalGuard
 
     mov eax, enemy_atk
+    cmp is_big_boss, 0
+    je ApplyNormalEnemyHit
+    mov ebx, enemy_max_hp
+    shr ebx, 1
+    cmp enemy_hp, ebx
+    jg ApplyNormalEnemyHit
+    add eax, 5
+ApplyNormalEnemyHit:
     sub player_hp, eax
     mov hero_hurt_timer, 16
     mov board_shake_x, 10
@@ -2172,6 +2356,10 @@ CheckEnemyTelegraph:
 DoPerfectParry:
     mov eax, player_atk
     shl eax, 1
+    cmp is_big_boss, 0
+    je ApplyParryDmg
+    add eax, player_atk
+ApplyParryDmg:
     sub enemy_hp, eax
     INVOKE AddSkillEnergy, 30
     mov hit_flash_timer, 12
@@ -2200,13 +2388,17 @@ CheckVictoryDeath:
     cmp player_hp, 0
     jle TriggerGameOver
     cmp enemy_hp, 0
-    jle TriggerUpgrade
+    jle TriggerEnemyDefeated
 
     inc gravity_timer
     mov eax, 14
     cmp is_elite, 0
-    je CheckGravityLimit
+    je CheckBossGravity
     mov eax, 10
+CheckBossGravity:
+    cmp is_big_boss, 0
+    je CheckGravityLimit
+    mov eax, 8
 CheckGravityLimit:
     cmp gravity_timer, eax
     jl UpdateDone
@@ -2219,11 +2411,8 @@ TriggerGameOver:
     mov game_state, STATE_GAMEOVER
     jmp UpdateDone
 
-TriggerUpgrade:
-    mov enemy_hp, 0
-    call RollUpgradeCards
-    mov hover_item, 0
-    mov game_state, STATE_UPGRADE
+TriggerEnemyDefeated:
+    call CheckEnemyDefeatedState
 
 UpdateDone:
     ret
@@ -2377,7 +2566,12 @@ LockPiece:
     dec elite_action_cd
     cmp elite_action_cd, 0
     jg NormalEnemyCdTick
-    mov elite_action_cd, 3
+    mov eax, 3
+    cmp is_big_boss, 0
+    je StoreEliteCdReset
+    mov eax, 2
+StoreEliteCdReset:
+    mov elite_action_cd, eax
     call ApplyEliteBoardEffect
 
 NormalEnemyCdTick:
@@ -2386,7 +2580,12 @@ NormalEnemyCdTick:
     dec enemy_cd
     cmp enemy_cd, 0
     jg SkipEnemyTurn
-    mov enemy_telegraph, 45
+    mov eax, 45
+    cmp is_big_boss, 0
+    je StoreTelegraphTicks
+    mov eax, 36
+StoreTelegraphTicks:
+    mov enemy_telegraph, eax
 SkipEnemyTurn:
     call SpawnPiece
     ret
@@ -2831,6 +3030,90 @@ NextHero32Row:
 DoneHero32Sprite:
     ret
 DrawHeroSprite32 ENDP
+
+DrawBigBossSprite32 PROC USES ebx esi edi memDC:DWORD, baseX:DWORD, baseY:DWORD, pixSize:DWORD
+    LOCAL rc:MYRECT
+    LOCAL hBrush:DWORD
+    LOCAL row:DWORD
+    LOCAL col:DWORD
+    LOCAL palIdx:DWORD
+    LOCAL drawClr:DWORD
+
+    mov row, 0
+Boss32RowLoop:
+    cmp row, 32
+    jge DoneBoss32Sprite
+
+    mov eax, row
+    imul eax, pixSize
+    add eax, baseY
+    mov rc.top, eax
+    add eax, pixSize
+    mov rc.bottom, eax
+
+    mov col, 0
+Boss32ColLoop:
+    cmp col, 32
+    jge NextBoss32Row
+
+    mov eax, col
+    shr eax, 3
+    mov ebx, row
+    shl ebx, 2
+    add ebx, eax
+    mov esi, offset sprite_bigboss32
+    mov edx, [esi + ebx * 4]
+
+    mov eax, col
+    and eax, 7
+    mov ecx, 7
+    sub ecx, eax
+    shl ecx, 2
+    shr edx, cl
+    and edx, 0Fh
+    mov palIdx, edx
+
+    cmp palIdx, 0
+    je SkipBoss32Pix
+
+    mov eax, palIdx
+    mov ebx, monster_palette[eax * 4]
+    mov drawClr, ebx
+
+    cmp palIdx, 1
+    je RenderBoss32Pix
+
+    cmp hit_flash_timer, 0
+    jle RenderBoss32Pix
+    test hit_flash_timer, 1
+    jz Boss32FlashRed
+    mov drawClr, 00FFFFFFh
+    jmp RenderBoss32Pix
+Boss32FlashRed:
+    mov drawClr, 003535FFh
+
+RenderBoss32Pix:
+    mov eax, col
+    imul eax, pixSize
+    add eax, baseX
+    mov rc.left, eax
+    add eax, pixSize
+    mov rc.right, eax
+
+    INVOKE SafeCreateSolidBrush, drawClr
+    mov hBrush, eax
+    INVOKE SafeFillRect, memDC, addr rc, hBrush
+    INVOKE SafeDeleteObject, hBrush
+
+SkipBoss32Pix:
+    inc col
+    jmp Boss32ColLoop
+NextBoss32Row:
+    inc row
+    jmp Boss32RowLoop
+DoneBoss32Sprite:
+    ret
+DrawBigBossSprite32 ENDP
 
 RenderHeroVFX PROC USES ebx esi edi memDC:DWORD, heroX:DWORD, heroY:DWORD
     LOCAL rc:MYRECT
@@ -4932,7 +5215,6 @@ RenderMenu PROC USES ebx esi edi memDC:DWORD
     LOCAL lineX:DWORD
     LOCAL lineY:DWORD
 
-    ; 全域深色背景與外框
     mov rc.left, 48
     mov rc.top, 42
     mov rc.right, 1152
@@ -4951,7 +5233,6 @@ RenderMenu PROC USES ebx esi edi memDC:DWORD
     INVOKE SafeFillRect, memDC, addr rc, hBrush
     INVOKE SafeDeleteObject, hBrush
 
-    ; 垂直與水平地牢網格線
     mov lineX, 102
 DrawVLines:
     cmp lineX, 1146
@@ -4988,7 +5269,6 @@ DrawHLinesLoop:
     jmp DrawHLinesLoop
 
 MenuDecor:
-    ; 左側裝飾方塊 (橘色 L 型、青藍 Z 型)
     INVOKE DrawBevelBlock, memDC, 110, 190, 1
     INVOKE DrawBevelBlock, memDC, 110, 238, 1
     INVOKE DrawBevelBlock, memDC, 110, 286, 1
@@ -4999,7 +5279,6 @@ MenuDecor:
     INVOKE DrawBevelBlock, memDC, 158, 628, 6
     INVOKE DrawBevelBlock, memDC, 206, 628, 6
 
-    ; 右側裝飾方塊 (紫紅 T 型、亮黃 O 型)
     INVOKE DrawBevelBlock, memDC, 946, 238, 5
     INVOKE DrawBevelBlock, memDC, 994, 238, 5
     INVOKE DrawBevelBlock, memDC, 1042, 238, 5
@@ -5010,34 +5289,31 @@ MenuDecor:
     INVOKE DrawBevelBlock, memDC, 946, 628, 0
     INVOKE DrawBevelBlock, memDC, 994, 628, 0
 
-    ; 置中主標題面板 (X: 300..900, Y: 170..350)
     mov rc.left, 300
-    mov rc.top, 170
+    mov rc.top, 175
     mov rc.right, 900
-    mov rc.bottom, 350
+    mov rc.bottom, 340
     INVOKE SafeCreateSolidBrush, 004A3842h
     mov hBrush, eax
     INVOKE SafeFillRect, memDC, addr rc, hBrush
     INVOKE SafeDeleteObject, hBrush
 
     mov rc.left, 306
-    mov rc.top, 176
+    mov rc.top, 181
     mov rc.right, 894
-    mov rc.bottom, 344
+    mov rc.bottom, 334
     INVOKE SafeCreateSolidBrush, 0021161Bh
     mov hBrush, eax
     INVOKE SafeFillRect, memDC, addr rc, hBrush
     INVOKE SafeDeleteObject, hBrush
 
-    ; 主標題文字置中
     INVOKE SafeSelectObject, memDC, hFontTitle
     INVOKE SafeSetTextColor, memDC, 00090608h
-    INVOKE SafeTextOutU8, memDC, 488, 234, addr szMenuTitle
+    INVOKE SafeTextOutU8, memDC, 488, 232, addr szMenuTitle
     INVOKE SafeSetTextColor, memDC, 0045D5FFh
-    INVOKE SafeTextOutU8, memDC, 484, 230, addr szMenuTitle
+    INVOKE SafeTextOutU8, memDC, 484, 228, addr szMenuTitle
 
-    ; 開始按鈕 (X: 380..820, Y: 450..550)
-    mov btnY, 450
+    mov btnY, 415
     mov btnClr, 00357535h
     cmp hover_item, 1
     jne DrawMenuBtn1
@@ -5048,7 +5324,7 @@ DrawMenuBtn1:
     mov eax, btnY
     mov rc.top, eax
     mov rc.right, 820
-    add eax, 100
+    add eax, 90
     mov rc.bottom, eax
     INVOKE SafeCreateSolidBrush, 000E0A0Ch
     mov hBrush, eax
@@ -5059,7 +5335,7 @@ DrawMenuBtn1:
     mov eax, btnY
     mov rc.top, eax
     mov rc.right, 816
-    add eax, 94
+    add eax, 84
     mov rc.bottom, eax
     INVOKE SafeCreateSolidBrush, btnClr
     mov hBrush, eax
@@ -5072,7 +5348,7 @@ DrawMenuBtn1:
     mov rc.top, eax
     mov rc.right, 812
     mov eax, btnY
-    add eax, 90
+    add eax, 80
     mov rc.bottom, eax
     INVOKE SafeCreateSolidBrush, 001C2B1Ch
     mov hBrush, eax
@@ -5082,22 +5358,21 @@ DrawMenuBtn1:
     INVOKE SafeSelectObject, memDC, hFontUI
     INVOKE SafeSetTextColor, memDC, 00FFFFFFh
     mov eax, btnY
-    add eax, 35
+    add eax, 30
     INVOKE SafeTextOutU8, memDC, 468, eax, addr szBtnStart
 
-    ; 離開按鈕 (X: 380..820, Y: 600..700)
-    mov btnY, 600
-    mov btnClr, 00353585h
+    mov btnY, 525
+    mov btnClr, 00882578h
     cmp hover_item, 2
     jne DrawMenuBtn2
     sub btnY, 4
-    mov btnClr, 005555F5h
+    mov btnClr, 00F565D5h
 DrawMenuBtn2:
     mov rc.left, 380
     mov eax, btnY
     mov rc.top, eax
     mov rc.right, 820
-    add eax, 100
+    add eax, 90
     mov rc.bottom, eax
     INVOKE SafeCreateSolidBrush, 000E0A0Ch
     mov hBrush, eax
@@ -5108,7 +5383,7 @@ DrawMenuBtn2:
     mov eax, btnY
     mov rc.top, eax
     mov rc.right, 816
-    add eax, 94
+    add eax, 84
     mov rc.bottom, eax
     INVOKE SafeCreateSolidBrush, btnClr
     mov hBrush, eax
@@ -5121,7 +5396,55 @@ DrawMenuBtn2:
     mov rc.top, eax
     mov rc.right, 812
     mov eax, btnY
+    add eax, 80
+    mov rc.bottom, eax
+    INVOKE SafeCreateSolidBrush, 002B1828h
+    mov hBrush, eax
+    INVOKE SafeFillRect, memDC, addr rc, hBrush
+    INVOKE SafeDeleteObject, hBrush
+
+    INVOKE SafeSelectObject, memDC, hFontUI
+    INVOKE SafeSetTextColor, memDC, 0035E8FFh
+    mov eax, btnY
+    add eax, 30
+    INVOKE SafeTextOutU8, memDC, 464, eax, addr szBtnAdventure
+
+    mov btnY, 635
+    mov btnClr, 00353585h
+    cmp hover_item, 3
+    jne DrawMenuBtn3
+    sub btnY, 4
+    mov btnClr, 005555F5h
+DrawMenuBtn3:
+    mov rc.left, 380
+    mov eax, btnY
+    mov rc.top, eax
+    mov rc.right, 820
     add eax, 90
+    mov rc.bottom, eax
+    INVOKE SafeCreateSolidBrush, 000E0A0Ch
+    mov hBrush, eax
+    INVOKE SafeFillRect, memDC, addr rc, hBrush
+    INVOKE SafeDeleteObject, hBrush
+
+    mov rc.left, 384
+    mov eax, btnY
+    mov rc.top, eax
+    mov rc.right, 816
+    add eax, 84
+    mov rc.bottom, eax
+    INVOKE SafeCreateSolidBrush, btnClr
+    mov hBrush, eax
+    INVOKE SafeFillRect, memDC, addr rc, hBrush
+    INVOKE SafeDeleteObject, hBrush
+
+    mov rc.left, 388
+    mov eax, btnY
+    add eax, 4
+    mov rc.top, eax
+    mov rc.right, 812
+    mov eax, btnY
+    add eax, 80
     mov rc.bottom, eax
     INVOKE SafeCreateSolidBrush, 002B1C1Ch
     mov hBrush, eax
@@ -5131,10 +5454,9 @@ DrawMenuBtn2:
     INVOKE SafeSelectObject, memDC, hFontUI
     INVOKE SafeSetTextColor, memDC, 00DDDDDDh
     mov eax, btnY
-    add eax, 35
+    add eax, 30
     INVOKE SafeTextOutU8, memDC, 488, eax, addr szBtnQuit
 
-    ; 底部操作提示置中
     INVOKE SafeSelectObject, memDC, hFontSmall
     INVOKE SafeSetTextColor, memDC, 009999BBh
     INVOKE SafeTextOutU8, memDC, 345, 810, addr szMenuTip
@@ -5169,8 +5491,15 @@ RenderClassSelect PROC USES ebx esi edi memDC:DWORD
 
     INVOKE SafeSelectObject, memDC, hFontSmall
     INVOKE SafeSetTextColor, memDC, 00BBBBBBh
-    INVOKE SafeTextOutU8, memDC, 285, 160, addr szClsSub
+    cmp game_mode, MODE_ADVENTURE
+    je DrawAdvClsSub
+    INVOKE SafeTextOutU8, memDC, 275, 160, addr szClsSubExp
+    jmp DrawClsCardsRow
+DrawAdvClsSub:
+    INVOKE SafeSetTextColor, memDC, 0035E8FFh
+    INVOKE SafeTextOutU8, memDC, 315, 160, addr szClsSubAdv
 
+DrawClsCardsRow:
     INVOKE DrawClassCard, memDC, 128, 0
     INVOKE DrawClassCard, memDC, 454, 1
     INVOKE DrawClassCard, memDC, 780, 2
@@ -5531,31 +5860,62 @@ DrawRightUI:
 
     INVOKE SafeSelectObject, memDC, hFontSub
     INVOKE SafeSetTextColor, memDC, 0045D5FFh
+    cmp game_mode, MODE_ADVENTURE
+    je DrawAdvStageTitle
     INVOKE Format1Int, addr szBuffer, addr szStageFmt, stage
+    jmp PrintStageHeader
+DrawAdvStageTitle:
+    INVOKE Format1Int, addr szBuffer, addr szAdvStageFmt, stage
+PrintStageHeader:
     INVOKE SafeTextOutU8, memDC, 835, 108, addr szBuffer
 
+    cmp is_big_boss, 0
+    je CheckRightEliteBadge
+    INVOKE SafeSelectObject, memDC, hFontSmall
+    INVOKE SafeSetTextColor, memDC, 003535FFh
+    INVOKE SafeTextOutU8, memDC, 1030, 114, addr szBossBadge
+    jmp DrawHeroClassBadge
+
+CheckRightEliteBadge:
     cmp is_elite, 0
-    je DrawEnemyHeader
+    je DrawHeroClassBadge
     INVOKE SafeSelectObject, memDC, hFontSmall
     INVOKE SafeSetTextColor, memDC, 0020C8FFh
-    INVOKE SafeTextOutU8, memDC, 980, 114, addr szEliteBadge
+    INVOKE SafeTextOutU8, memDC, 965, 114, addr szEliteBadge
+
+DrawHeroClassBadge:
+    INVOKE SafeSelectObject, memDC, hFontSmall
+    INVOKE SafeSetTextColor, memDC, 0075F585h
+    mov eax, selected_class
+    mov edx, szClassBadges[eax * 4]
+    INVOKE SafeTextOutU8, memDC, 835, 134, edx
 
 DrawEnemyHeader:
     INVOKE SafeSelectObject, memDC, hFontUI
+    cmp is_big_boss, 0
+    je CheckRightEliteName
+    INVOKE SafeSetTextColor, memDC, 0035E8FFh
+    INVOKE SafeTextOutU8, memDC, 835, 160, addr szBigBossName
+    INVOKE SafeSelectObject, memDC, hFontSmall
+    INVOKE SafeSetTextColor, memDC, 004545FFh
+    INVOKE SafeTextOutU8, memDC, 835, 190, addr szBigBossAffix
+    jmp CalcMonsterPos
+
+CheckRightEliteName:
     cmp is_elite, 0
     je DrawNormalEnemyName
     INVOKE SafeSetTextColor, memDC, 00F565D5h
     mov eax, mon_type
     dec eax
     mov edx, szEliteNames[eax * 4]
-    INVOKE SafeTextOutU8, memDC, 835, 150, edx
+    INVOKE SafeTextOutU8, memDC, 835, 160, edx
 
     INVOKE SafeSelectObject, memDC, hFontSmall
     INVOKE SafeSetTextColor, memDC, 0020C8FFh
     mov eax, elite_affix
     dec eax
     mov edx, szAffixNames[eax * 4]
-    INVOKE SafeTextOutU8, memDC, 835, 184, edx
+    INVOKE SafeTextOutU8, memDC, 835, 190, edx
     jmp CalcMonsterPos
 
 DrawNormalEnemyName:
@@ -5563,7 +5923,7 @@ DrawNormalEnemyName:
     mov eax, mon_type
     dec eax
     mov edx, szEnemyNames[eax * 4]
-    INVOKE SafeTextOutU8, memDC, 835, 152, edx
+    INVOKE SafeTextOutU8, memDC, 835, 162, edx
 
 CalcMonsterPos:
     mov shakeX, 0
@@ -5594,6 +5954,35 @@ CalcMonBob:
     INVOKE SafeFillRect, memDC, addr rc, hBrush
     INVOKE SafeDeleteObject, hBrush
 
+    cmp is_big_boss, 0
+    je CheckRightEliteSprite
+
+    mov monY, 214
+    test anim_tick, 16
+    jz DrawBigBossAura
+    add monY, 4
+DrawBigBossAura:
+    mov eax, 856
+    add eax, shakeX
+    mov rc.left, eax
+    add eax, 268
+    mov rc.right, eax
+    mov eax, monY
+    sub eax, 6
+    mov rc.top, eax
+    add eax, 204
+    mov rc.bottom, eax
+    INVOKE SafeCreateSolidBrush, 00251855h
+    mov hBrush, eax
+    INVOKE SafeFillRect, memDC, addr rc, hBrush
+    INVOKE SafeDeleteObject, hBrush
+
+    mov eax, 862
+    add eax, shakeX
+    INVOKE DrawBigBossSprite32, memDC, eax, monY, 8
+    jmp CheckSlashEffect
+
+CheckRightEliteSprite:
     cmp is_elite, 0
     je DrawNormalMonsterSprite
 
@@ -5801,7 +6190,7 @@ DrawBottomHint:
 
 CheckDrawUpgrade:
     cmp game_state, STATE_UPGRADE
-    jne CheckDrawGameOver
+    jne CheckDrawVictory
 
     mov rc.left, 84
     mov rc.top, 114
@@ -5832,6 +6221,40 @@ CheckDrawUpgrade:
     INVOKE DrawUpgradeCard, memDC, 128, 0
     INVOKE DrawUpgradeCard, memDC, 454, 1
     INVOKE DrawUpgradeCard, memDC, 780, 2
+
+CheckDrawVictory:
+    cmp game_state, STATE_VICTORY
+    jne CheckDrawGameOver
+
+    mov rc.left, 184
+    mov rc.top, 310
+    mov rc.right, 1016
+    mov rc.bottom, 590
+    INVOKE SafeCreateSolidBrush, 0035E8FFh
+    mov hBrush, eax
+    INVOKE SafeFillRect, memDC, addr rc, hBrush
+    INVOKE SafeDeleteObject, hBrush
+
+    mov rc.left, 190
+    mov rc.top, 316
+    mov rc.right, 1010
+    mov rc.bottom, 584
+    INVOKE SafeCreateSolidBrush, 00161224h
+    mov hBrush, eax
+    INVOKE SafeFillRect, memDC, addr rc, hBrush
+    INVOKE SafeDeleteObject, hBrush
+
+    INVOKE SafeSelectObject, memDC, hFontSub
+    INVOKE SafeSetTextColor, memDC, 0035E8FFh
+    INVOKE SafeTextOutU8, memDC, 390, 355, addr szVictoryTitle
+
+    INVOKE SafeSelectObject, memDC, hFontSmall
+    INVOKE SafeSetTextColor, memDC, 0095E5B5h
+    INVOKE SafeTextOutU8, memDC, 370, 415, addr szVictorySub
+
+    INVOKE SafeSelectObject, memDC, hFontUI
+    INVOKE SafeSetTextColor, memDC, 00FFFFFFh
+    INVOKE SafeTextOutU8, memDC, 400, 495, addr szVictoryHint
 
 CheckDrawGameOver:
     cmp game_state, STATE_GAMEOVER
